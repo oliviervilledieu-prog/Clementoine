@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vie de particules</title>
+<title>Vie de billes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -68,7 +68,7 @@ button.go{background:var(--acc);color:#141000;border:0}
 
 <section id="setup" class="card" aria-label="Nouvelle partie">
  <a href="../../" style="display:inline-block;color:var(--mute);margin-bottom:8px">← Tous les jeux</a>
- <h1>Vie de particules</h1>
+ <h1>Vie de billes</h1>
  <p class="lead">Un casse-briques pour 2 à 8 joueurs sur le même écran.</p>
  <ol>
   <li>On place des modules sur le plateau : tourniquets, téléporteurs, piques, accélérateurs, ralentisseurs, duplicateurs, collecteurs et blocs incassables.</li>
@@ -173,7 +173,7 @@ function checkExits(){const lab=new Int32Array(cols*rows).fill(-1),size=[],grp=[
  trapped=[];grp.forEach((ps,l)=>{if(l!==main)trapped.push(...ps)});return trapped}
 
 // ---------- billes ----------
-function initParts(){const n=CAP=P*NQ+3000;for(const z of zones)z.c=0;px=new Float32Array(n);py=new Float32Array(n);vx=new Float32Array(n);vy=new Float32Array(n);po=new Uint8Array(n);ps=new Float32Array(n).fill(1);spawned=0;emitted=0;spawnT=0;sparks=[];ended=false}
+function initBilles(){const n=CAP=P*NQ+3000;for(const z of zones)z.c=0;px=new Float32Array(n);py=new Float32Array(n);vx=new Float32Array(n);vy=new Float32Array(n);po=new Uint8Array(n);ps=new Float32Array(n).fill(1);spawned=0;emitted=0;spawnT=0;sparks=[];ended=false}
 function spawn(p){emitted++;const i=spawned++,b=base[p],a=Math.random()*Math.PI*2;px[i]=b%cols+.5;py[i]=(b/cols|0)+.5;vx[i]=Math.cos(a);vy[i]=Math.sin(a);po[i]=p;ps[i]=1}
 function wall(x,y){return x>=0&&y>=0&&x<cols&&y<rows&&g[y*cols+x]!==0}
 function hit(x,y,p){const k=y*cols+x,o=g[k];if(o>0&&o-1!==p){g[k]=0;bricks[o-1]--;sparks.push({x:x+.5,y:y+.5,t:1,c:o-1});checkWin()}}
@@ -333,17 +333,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(act==='nextWall'){if(checkExits().length){ui();return}if(cur<P-1){cur++;ui()}else startPlay()}
  else if(act==='clear'){for(let i=0;i<g.length;i++)if(g[i]===cur+1)g[i]=0;bricks[cur]=0;ui()}
  else if(act==='pause'){paused=!paused;ui()}
- else if(act==='replay'){g=snap.g.slice();bricks=snap.bricks.slice();$('win').style.display='none';paused=false;initParts();ui()}
+ else if(act==='replay'){g=snap.g.slice();bricks=snap.bricks.slice();$('win').style.display='none';paused=false;initBilles();ui()}
  else if(act==='new'){$('win').style.display='none';$('saveDlg').style.display='none';bar.classList.remove('compact');bar.style.display='none';$('setup').style.display='block';demo()}});
 
-function startPlay(){barOpen=false;phase='play';snap={g:g.slice(),bricks:bricks.slice()};paused=false;initParts();ui()}
+function startPlay(){barOpen=false;phase='play';snap={g:g.slice(),bricks:bricks.slice()};paused=false;initBilles();ui()}
 
 function setupPrev(){const n=+$('np').value;$('npO').value=n;$('nbO').value=$('nb').value;$('nqO').value=$('nq').value;
  $('swPrev').innerHTML=COLS.slice(0,n).map((c,i)=>name(i)).join('')}
 ['np','nb','nq'].forEach(id=>$(id).addEventListener('input',setupPrev));setupPrev();
 $('start').addEventListener('click',()=>{P=+$('np').value;B=+$('nb').value;NQ=+$('nq').value;
  $('setup').style.display='none';bar.style.display='flex';phase='mods';tool='spin';cur=0;px=null;newBoard();ui();
- try{localStorage.setItem('pl-game',JSON.stringify([P,B,NQ]))}catch(e){}});
+ try{localStorage.setItem('billes-game',JSON.stringify([P,B,NQ]))}catch(e){}});
 
 // ---------- pose : base et briques ----------
 let mode=null,lc=null;
@@ -413,8 +413,8 @@ function loadWorld(w){resetZoom();P=w.P;B=w.B;NQ=w.NQ;cols=w.cols;rows=w.rows;g=
  bricks=Array(P).fill(0);for(let i=0;i<g.length;i++){if(g[i]>P)g[i]=0;if(g[i]>0)bricks[g[i]-1]++}
  spins=w.spins.slice(0,MAXSPIN).map(q=>({x:q.x,y:q.y,w:q.w,a:0}));tps=w.tps.slice(0,MAXTP).map(t=>({a:t.a,b:t.b}));zones=(w.zones||[]).map(z=>({k:z.k,x:z.x,y:z.y}));pend=-1;buildMask();
  $('setup').style.display='none';bar.style.display='flex';px=null;cur=0;startPlay()}
-function lsGet(){try{const l=JSON.parse(localStorage.getItem('pl-worlds'));return Array.isArray(l)?l.filter(validWorld):[]}catch(e){return[]}}
-function lsSet(l){localStorage.setItem('pl-worlds',JSON.stringify(l))}
+function lsGet(){try{const l=JSON.parse(localStorage.getItem('billes-worlds'));return Array.isArray(l)?l.filter(validWorld):[]}catch(e){return[]}}
+function lsSet(l){localStorage.setItem('billes-worlds',JSON.stringify(l))}
 function renderLib(){const L=$('libList');
  const note=`<p class="hint" style="margin:0 0 6px">${shared?'Partagés avec les personnes qui ont accès à cette page.':'Enregistrés dans ce navigateur uniquement.'}</p>`;
  if(!worlds.length){L.innerHTML=note+'<p class="hint" style="margin:0">Aucun monde pour l\'instant. Pendant une partie, touche « Enregistrer ».</p>';return}
@@ -445,9 +445,9 @@ function demo(){phase='demo';P=4;NQ=25;newBoard();
  for(let p=0;p<P;p++){const bx=Math.floor(cols*(p%2?.78:.22)),by=Math.floor(rows*(p<2?.25:.75));base[p]=by*cols+bx;
   for(let k=0;k<4;k++){let x=bx+Math.round(Math.random()*8-4),y=by+Math.round(Math.random()*8-4);const hz=Math.random()<.5;
    for(let j=0;j<6;j++){const xx=x+(hz?j:0),yy=y+(hz?0:j);if(xx>=0&&yy>=0&&xx<cols&&yy<rows&&!isBase(yy*cols+xx)&&!g[yy*cols+xx]&&!mod[yy*cols+xx]){g[yy*cols+xx]=p+1;bricks[p]++}}}}
- initParts();setupPrev()}
+ initBilles();setupPrev()}
 
-try{const v=JSON.parse(localStorage.getItem('pl-game'));if(v){$('np').value=v[0];$('nb').value=v[1];$('nq').value=v[2]}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('billes-game'));if(v){$('np').value=v[0];$('nb').value=v[1];$('nq').value=v[2]}}catch(e){}
 demo();requestAnimationFrame(loop);initStore();
 }
 </script>
