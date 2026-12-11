@@ -47,6 +47,10 @@ button.go{background:var(--acc);color:#141000;border:0}
 #saveDlg{display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px))}
 #saveDlg h2,#lib h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 #lib h2{margin-top:22px}
+.lvh{font-size:20px;margin:22px 0 4px;line-height:1.2}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+.lv button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;white-space:normal;font-size:14px}
+.lv canvas{position:static;display:block;width:100%;height:auto;border-radius:8px}
 #saveDlg input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
 #saveDlg .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .w{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
@@ -82,7 +86,10 @@ button.go{background:var(--acc);color:#141000;border:0}
  <div class="row"><input id="nb" type="range" min="10" max="400" step="5" value="80"><output id="nbO">80</output></div>
  <label class="f" for="nq">Billes par base</label>
  <div class="row"><input id="nq" type="range" min="1" max="200" value="30"><output id="nqO">30</output></div>
- <button class="go" id="start">Commencer</button>
+ <button class="go" id="start">Plateau libre</button>
+ <h2 class="lvh">Ou choisis un niveau</h2>
+ <p class="hint" style="margin:0">Les blocs et les modules sont déjà posés : il reste les bases et les murs.</p>
+ <div id="lvls" class="lv"></div>
  <div id="lib"><h2>Mondes enregistrés</h2><div id="libList" class="hint">Chargement…</div></div>
 </section>
 <section id="saveDlg" class="card" aria-label="Enregistrer ce monde">
@@ -158,7 +165,8 @@ function fit(){const v=base0(0);s=v.s0*zm;const b=base0(s),r=b.r;
 function zoomAt(mx,my,wx,wy,z){zm=clamp(z,1,6);const v=base0(0),sn=v.s0*zm,b=base0(sn);panX=mx-wx*sn-b.ox0;panY=my-wy*sn-b.oy0;fit()}
 function resetZoom(){zm=1;panX=0;panY=0}
 // grille calée sur l'écran de jeu (barre réduite en haut) pour remplir tout l'espace
-function newBoard(){resetZoom();const w=W-8,h=H-58,cs=W<600?14:18;cols=clamp(Math.round(w/cs),16,140);rows=clamp(Math.round(h/cs),12,100);
+function newBoard(){resetZoom();const w=W-8,h=H-58,cs=W<600?14:18;resetBoard(clamp(Math.round(w/cs),16,140),clamp(Math.round(h/cs),12,100))}
+function resetBoard(c,r){cols=c;rows=r;
  g=new Int8Array(cols*rows);base=Array(P).fill(-1);bricks=Array(P).fill(0);spins=[];tps=[];zones=[];pend=-1;buildMask()}
 const name=p=>`<span class="sw" style="background:${COLS[p][1]};color:${COLS[p][1]}"></span>`;
 const isBase=i=>base.includes(i);
@@ -438,6 +446,92 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
   try{await store.del(b.dataset.id)}catch(err){b.disabled=false;b.textContent='Échec'}}});
 $('wName').addEventListener('keydown',e=>{if(e.key==='Enter')$('doSave').click()});
 
+// ---------- niveaux : plateaux tout prêts (blocs incassables + modules) ----------
+// Chaque niveau se dessine à la taille du plateau. Les modules sont posés d'abord,
+// les blocs ne les recouvrent jamais, puis connectAll rouvre un passage si une zone est fermée.
+function rnd(seed){return()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296}
+function lvlKit(seed){
+ const cx=(cols-1)/2,cy=(rows-1)/2,m=Math.min(cols,rows)/2-1,TAU=Math.PI*2,R=rnd(seed);
+ const C=(du,dv)=>[Math.round(cx+du*m),Math.round(cy+dv*m)];
+ const F=(u,v)=>[Math.round(u*(cols-1)),Math.round(v*(rows-1))];
+ const blk=(x,y)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=cols||y>=rows)return;const i=y*cols+x;if(!mod[i])g[i]=-1};
+ // courbe t∈[0,1] → [x,y] en cases ; gap(t) vrai = trou
+ const curve=(f,gap)=>{const n=(cols+rows)*12;for(let k=0;k<=n;k++){const t=k/n;if(!gap||!gap(t)){const [x,y]=f(t);blk(x,y)}}};
+ const line=([x0,y0],[x1,y1],gap)=>curve(t=>[x0+(x1-x0)*t,y0+(y1-y0)*t],gap);
+ const ring=(r,gap)=>curve(t=>[cx+Math.cos(t*TAU)*r*m,cy+Math.sin(t*TAU)*r*m],gap);
+ const spin=([x,y],w=1.3)=>{if(spins.length<MAXSPIN&&canSpin(x,y)){spins.push({x,y,a:0,w});buildMask()}};
+ const zone=(k,[x,y])=>{x--;y--;if(zones.filter(z=>z.k===k).length<MAXZ&&canZone(x,y,k)){zones.push({k,x,y});buildMask()}};
+ const inB=(x,y)=>x>=0&&y>=0&&x<cols&&y<rows;
+ const tp=([ax,ay],[bx,by])=>{const a=ay*cols+ax,b=by*cols+bx;if(tps.length<MAXTP&&inB(ax,ay)&&inB(bx,by)&&a!==b&&canTp(a)&&canTp(b)){tps.push({a,b});buildMask()}};
+ return{cx,cy,m,TAU,R,C,F,blk,curve,line,ring,spin,zone,tp}}
+const LEVELS=[
+ {n:'Cœur',f:K=>{const{C,curve,spin,zone,tp,cx,cy,m,TAU}=K;
+  spin(C(0,-.05));zone('acc',C(-.85,.75));zone('acc',C(.85,.75));tp(C(0,.45),C(0,-.85));
+  curve(t=>{const a=t*TAU,s=Math.sin(a),v=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17;
+   return[cx+16*s*s*s/17*.95*m,cy+(v-.15)*.95*m]},t=>Math.abs(t-.25)<.015||Math.abs(t-.75)<.015)}},
+ {n:'Spirale',f:K=>{const{F,blk,tp,zone,spin,cx,cy,m}=K;
+  tp([Math.round(cx)+1,Math.round(cy)-2],F(.97,.95));zone('slo',F(.06,.08));
+  spin([Math.round(cx-m-4),Math.round(cy)]);spin([Math.round(cx+m+4),Math.round(cy)],-1.3);
+  let x=Math.round(cx),y=Math.round(cy),len=2,d=0;const D=[[1,0],[0,1],[-1,0],[0,-1]];
+  while(len<2*m){for(let s=0;s<2;s++){const [dx,dy]=D[d++%4];for(let j=0;j<len;j++){blk(x,y);x+=dx;y+=dy}}len+=4}}},
+ {n:'Moulin',f:K=>{const{C,line,spin,zone}=K;
+  spin(C(0,0),1.6);spin(C(.55,-.55),-1.3);spin(C(-.55,.55),-1.3);zone('acc',C(.55,.55));zone('acc',C(-.55,-.55));
+  for(let r=0;r<4;r++){const c=[1,0,-1,0][r],s=[0,1,0,-1][r],rot=([u,v])=>C(u*c-v*s,u*s+v*c);
+   line(rot([.3,0]),rot([.9,0]));line(rot([.9,0]),rot([.9,.4]))}}},
+ {n:'Labyrinthe',f:K=>{const{F,blk,tp,zone,R}=K;
+  tp(F(.03,.05),F(.97,.95));tp(F(.97,.05),F(.03,.95));zone('dup',F(.5,.5));
+  for(let y=3;y<rows-2;y+=4)for(let x=3;x<cols-2;x+=4){blk(x,y);const r=R();
+   if(r<.4)for(let j=1;j<4;j++)blk(x+j,y);else if(r<.8)for(let j=1;j<4;j++)blk(x,y+j)}}},
+ {n:'Cible',f:K=>{const{C,ring,spin,zone,tp}=K;
+  spin(C(0,0));zone('acc',C(.68,0));zone('acc',C(-.68,0));tp(C(0,-.92),C(0,.43));
+  [[.32,0],[.55,.25],[.8,.125]].forEach(([r,o])=>ring(r,t=>(t+o)%.5<.07))}},
+ {n:'Étoile',f:K=>{const{C,line,spin,zone,TAU}=K;
+  spin(C(0,.05));zone('acc',C(-.85,-.85));zone('acc',C(.85,-.85));zone('slo',C(-.85,.85));zone('slo',C(.85,.85));
+  const p=[];for(let i=0;i<10;i++){const a=-TAU/4+i*TAU/10,r=i%2?.42:.92;p.push(C(Math.cos(a)*r,Math.sin(a)*r))}
+  const open=j=>j%10%4===1;
+  for(let i=0;i<10;i++)line(p[i],p[(i+1)%10],t=>(open(i+1)&&t>.8)||(open(i)&&t<.2))}},
+ {n:'Vagues',f:K=>{const{F,curve,spin,zone,R}=K;const n=4,h=.5/(n+1);
+  for(let k=1;k<=n;k++)spin(F(k%2?.25:.75,k/(n+1)-h),k%2?1.3:-1.3);
+  zone('slo',F(.5,h));zone('acc',F(.5,1-h));
+  for(let k=1;k<=n;k++){const v=k/(n+1),ph=R()*6,holes=[R(),R(),R()];
+   curve(t=>[t*(cols-1),v*(rows-1)+Math.sin(t*12+ph)*1.6],t=>holes.some(o=>Math.abs(t-o)<2.5/cols))}}},
+ {n:'Damier',f:K=>{const{blk,zone,tp,F,R}=K;
+  for(let i=0;i<12;i++)zone(['dup','mer','spk'][i%3],F(.1+R()*.8,.1+R()*.8));
+  tp(F(.02,.5),F(.98,.5));
+  for(let y=2,r=0;y<rows-2;y+=4,r++)for(let x=2+(r%2)*4;x<cols-2;x+=8)for(let j=0;j<2;j++)for(let i=0;i<2;i++)blk(x+i,y+j)}},
+ {n:'Sourire',f:K=>{const{C,ring,curve,zone,spin,cx,cy,m,TAU}=K;
+  zone('spk',C(-.35,-.32));zone('spk',C(.35,-.32));spin(C(0,.1),1.6);zone('acc',C(-.92,-.92));zone('acc',C(.92,-.92));
+  ring(.9,t=>t<.03||t>.97||Math.abs(t-.5)<.03);
+  curve(t=>{const a=(.12+t*.26)*TAU;return[cx+Math.cos(a)*.6*m,cy+Math.sin(a)*.6*m]})}},
+ {n:'Clémentine',f:K=>{const{C,ring,line,zone,tp,spin,TAU}=K;
+  spin(C(0,0),-1.3);zone('mer',C(.4,-.25));zone('mer',C(-.4,.25));tp(C(.25,.45),C(-.25,-.45));
+  ring(.82,t=>t*8%1<.12);
+  for(let k=0;k<8;k++){const a=(k+.5)/8*TAU;line(C(Math.cos(a)*.3,Math.sin(a)*.3),C(Math.cos(a)*.74,Math.sin(a)*.74))}
+  line(C(0,-.84),C(.12,-.98));line(C(.12,-.98),C(.32,-.96))}}
+];
+// rouvre un passage tant qu'une partie du plateau est coupée du reste
+function connectAll(){const n=cols*rows;
+ const nb=i=>{const x=i%cols,y=i/cols|0,o=[];if(x>0)o.push(i-1);if(x<cols-1)o.push(i+1);if(y>0)o.push(i-cols);if(y<rows-1)o.push(i+cols);return o};
+ for(let it=0;it<300;it++){let st=-1;for(let i=0;i<n;i++)if(pass(i)){st=i;break}if(st<0)return;
+  const seen=new Uint8Array(n),q=[st];seen[st]=1;
+  while(q.length){const i=q.pop();for(const k of nb(i))if(!seen[k]&&pass(k)){seen[k]=1;q.push(k)}}
+  let tgt=-1;for(let i=0;i<n;i++)if(pass(i)&&!seen[i]){tgt=i;break}if(tgt<0)return;
+  const prev=new Int32Array(n).fill(-2),Q=[tgt];prev[tgt]=-1;let hit=-1;
+  for(let h=0;h<Q.length&&hit<0;h++)for(const k of nb(Q[h])){if(prev[k]!==-2||mod[k]===4)continue;prev[k]=Q[h];if(seen[k]){hit=k;break}Q.push(k)}
+  if(hit<0)return;for(let i=prev[hit];i>=0;i=prev[i])if(g[i]===-1)g[i]=0}}
+function buildLevel(k){LEVELS[k].f(lvlKit(k*7919+13));connectAll();buildMask()}
+function startLevel(k){P=+$('np').value;B=+$('nb').value;NQ=+$('nq').value;
+ $('setup').style.display='none';bar.style.display='flex';cur=0;px=null;newBoard();buildLevel(k);phase='base';ui();
+ try{localStorage.setItem('billes-game',JSON.stringify([P,B,NQ]))}catch(e){}}
+function renderLevels(){const box=$('lvls'),s=4,col={1:'rgba(223,230,245,.35)',2:'#9ef0ff',3:'#9ef0ff',4:'#ff4d6d',5:'#3ef0a0',6:'#7c8cff',7:'#ffcf6b',8:'#9ad0ff'};
+ LEVELS.forEach((L,k)=>{resetBoard(40,28);buildLevel(k);
+  const b=document.createElement('button'),c=document.createElement('canvas'),x=c.getContext('2d'),t=document.createElement('span');
+  b.dataset.a='level';b.dataset.k=k;c.width=cols*s;c.height=rows*s;
+  x.fillStyle='#141a28';x.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<g.length;i++){const f=g[i]===-1?'#8f99ad':col[mod[i]];if(f){x.fillStyle=f;x.fillRect((i%cols)*s,(i/cols|0)*s,s,s)}}
+  t.textContent=(k+1)+'. '+L.n;b.append(c,t);box.append(b)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="level"]');if(b)startLevel(+b.dataset.k)});
+
 // ---------- partie de démo derrière le menu ----------
 function demo(){phase='demo';P=4;NQ=25;newBoard();
  spins.push({x:cols>>1,y:rows>>1,a:0,w:1.3});tps.push({a:(rows>>1)*cols+3,b:(rows>>1)*cols+cols-4});buildMask();
@@ -447,7 +541,7 @@ function demo(){phase='demo';P=4;NQ=25;newBoard();
  initBilles();setupPrev()}
 
 try{const v=JSON.parse(localStorage.getItem('billes-game'));if(v){$('np').value=v[0];$('nb').value=v[1];$('nq').value=v[2]}}catch(e){}
-demo();requestAnimationFrame(loop);initStore();
+renderLevels();demo();requestAnimationFrame(loop);initStore();
 }
 </script>
 <script src="/jeux/retour.js"></script>
