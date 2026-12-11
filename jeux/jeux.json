@@ -1,6 +1,10 @@
 [
   {
-    "dossier": "exemple",
-    "titre": "Attrape la clémentine"
+    "dossier": "vie-de-particules",
+    "titre": "Vie de particules"
+  },
+  {
+    "dossier": "circuit-a-dessiner",
+    "titre": "Circuit à dessiner"
   }
 ]
