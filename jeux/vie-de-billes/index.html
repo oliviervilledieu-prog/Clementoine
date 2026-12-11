@@ -33,7 +33,16 @@ button:hover{background:rgba(255,255,255,.14)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.go{background:var(--acc);color:#141000;border:0}
-#setup button.go{width:100%;margin-top:18px;font-size:18px}
+#setup.wide{width:min(680px,calc(100vw - 32px))}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.head h1{flex:1;margin:0}.head h2{font-size:22px;margin:0;line-height:1.2}
+.help{width:44px;padding:0;font-size:20px;flex:none}
+.row label{width:4.8em;font-weight:600;flex:none}
+.menu{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.menu button{font-size:18px;min-height:52px}
+/* écran bas (téléphone couché) : menu plus serré, les 3 boutons côte à côte */
+@media(max-height:500px){#setup{padding:14px;max-height:calc(100vh - 16px)}h1{font-size:26px}input[type=range]{height:36px}
+ .menu{flex-direction:row;margin-top:10px}.menu button{flex:1;font-size:16px;min-height:48px;white-space:normal}}
 #bar{position:fixed;left:60px;right:8px;top:8px;display:none;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 10px 8px 16px;border-radius:14px}
 #msg{flex:1 1 260px;font-weight:600;display:flex;align-items:center;gap:10px;line-height:1.25}
 #msg small{display:block;color:var(--mute);font-weight:400;font-size:14px}
@@ -45,10 +54,8 @@ button.go{background:var(--acc);color:#141000;border:0}
 .spd input{width:90px;flex:none}
 #win{display:none;text-align:center}
 #saveDlg{display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px))}
-#saveDlg h2,#lib h2{font-size:20px;margin:0 0 10px;line-height:1.2}
-#lib h2{margin-top:22px}
-.lvh{font-size:20px;margin:22px 0 4px;line-height:1.2}
-.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+#saveDlg h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
 .lv button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;white-space:normal;font-size:14px}
 .lv canvas{position:static;display:block;width:100%;height:auto;border-radius:8px}
 #saveDlg input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
@@ -71,26 +78,37 @@ button.go{background:var(--acc);color:#141000;border:0}
 <canvas id="cv"></canvas>
 
 <section id="setup" class="card" aria-label="Nouvelle partie">
- <h1>Vie de billes</h1>
- <p class="lead">Un casse-briques pour 2 à 8 joueurs sur le même écran.</p>
- <ol>
-  <li>On place des modules sur le plateau : tourniquets, téléporteurs, piques, accélérateurs, ralentisseurs, duplicateurs, collecteurs et blocs incassables.</li>
-  <li>Chaque joueur pose sa base.</li>
-  <li>Chacun dessine ses murs avec ses briques. Clique sur une de tes briques pour l'effacer.</li>
-  <li>Les billes jaillissent des bases et rebondissent. Elles cassent les murs des autres couleurs.</li>
- </ol>
- <label class="f" for="np">Joueurs</label>
- <div class="row"><input id="np" type="range" min="2" max="8" value="2"><output id="npO">2</output></div>
- <div class="swatches" id="swPrev"></div>
- <label class="f" for="nb">Briques par joueur</label>
- <div class="row"><input id="nb" type="range" min="10" max="400" step="5" value="80"><output id="nbO">80</output></div>
- <label class="f" for="nq">Billes par base</label>
- <div class="row"><input id="nq" type="range" min="1" max="200" value="30"><output id="nqO">30</output></div>
- <button class="go" id="start">Plateau libre</button>
- <h2 class="lvh">Ou choisis un niveau</h2>
- <p class="hint" style="margin:0">Les blocs et les modules sont déjà posés : il reste les bases et les murs.</p>
- <div id="lvls" class="lv"></div>
- <div id="lib"><h2>Mondes enregistrés</h2><div id="libList" class="hint">Chargement…</div></div>
+ <div class="pane" data-p="home">
+  <div class="head"><h1>Vie de billes</h1><button class="help" data-pane="rules" aria-label="Comment jouer">?</button></div>
+  <div class="row"><label for="np">Joueurs</label><input id="np" type="range" min="2" max="8" value="2"><output id="npO">2</output></div>
+  <div class="swatches" id="swPrev"></div>
+  <div class="row"><label for="nb">Briques</label><input id="nb" type="range" min="10" max="400" step="5" value="80"><output id="nbO">80</output></div>
+  <div class="row"><label for="nq">Billes</label><input id="nq" type="range" min="1" max="200" value="30"><output id="nqO">30</output></div>
+  <div class="menu">
+   <button class="go" data-pane="levels">Choisir un niveau</button>
+   <button id="start">Plateau libre</button>
+   <button data-pane="worlds">Mes mondes</button>
+  </div>
+ </div>
+ <div class="pane" data-p="levels" hidden>
+  <div class="head"><button class="back" data-pane="home">← Retour</button><h2>Niveaux</h2></div>
+  <p class="hint">Les blocs et les modules sont déjà posés : il reste les bases et les murs.</p>
+  <div id="lvls" class="lv"></div>
+ </div>
+ <div class="pane" data-p="worlds" hidden>
+  <div class="head"><button class="back" data-pane="home">← Retour</button><h2>Mes mondes</h2></div>
+  <div id="lib"><div id="libList" class="hint">Chargement…</div></div>
+ </div>
+ <div class="pane" data-p="rules" hidden>
+  <div class="head"><button class="back" data-pane="home">← Retour</button><h2>Comment jouer</h2></div>
+  <p class="lead">Un casse-briques pour 2 à 8 joueurs sur le même écran.</p>
+  <ol>
+   <li>On place des modules sur le plateau : tourniquets, téléporteurs, piques, accélérateurs, ralentisseurs, duplicateurs, collecteurs et blocs incassables. Avec un niveau, ils sont déjà posés.</li>
+   <li>Chaque joueur pose sa base.</li>
+   <li>Chacun dessine ses murs avec ses briques. Clique sur une de tes briques pour l'effacer.</li>
+   <li>Les billes jaillissent des bases et rebondissent. Elles cassent les murs des autres couleurs.</li>
+  </ol>
+ </div>
 </section>
 <section id="saveDlg" class="card" aria-label="Enregistrer ce monde">
  <h2>Enregistrer ce monde</h2>
@@ -341,7 +359,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(act==='clear'){for(let i=0;i<g.length;i++)if(g[i]===cur+1)g[i]=0;bricks[cur]=0;ui()}
  else if(act==='pause'){paused=!paused;ui()}
  else if(act==='replay'){g=snap.g.slice();bricks=snap.bricks.slice();$('win').style.display='none';paused=false;initBilles();ui()}
- else if(act==='new'){$('win').style.display='none';$('saveDlg').style.display='none';bar.classList.remove('compact');bar.style.display='none';$('setup').style.display='block';demo()}});
+ else if(act==='new'){$('win').style.display='none';$('saveDlg').style.display='none';bar.classList.remove('compact');bar.style.display='none';$('setup').style.display='block';showPane('home');demo()}});
 
 function startPlay(){barOpen=false;phase='play';snap={g:g.slice(),bricks:bricks.slice()};paused=false;initBilles();ui()}
 
@@ -531,6 +549,11 @@ function renderLevels(){const box=$('lvls'),s=4,col={1:'rgba(223,230,245,.35)',2
   for(let i=0;i<g.length;i++){const f=g[i]===-1?'#8f99ad':col[mod[i]];if(f){x.fillStyle=f;x.fillRect((i%cols)*s,(i/cols|0)*s,s,s)}}
   t.textContent=(k+1)+'. '+L.n;b.append(c,t);box.append(b)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="level"]');if(b)startLevel(+b.dataset.k)});
+
+// ---------- menu en plusieurs écrans : accueil, niveaux, mondes, règles ----------
+function showPane(p){document.querySelectorAll('#setup .pane').forEach(el=>el.hidden=el.dataset.p!==p);
+ $('setup').classList.toggle('wide',p==='levels');$('setup').scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)showPane(b.dataset.pane)});
 
 // ---------- partie de démo derrière le menu ----------
 function demo(){phase='demo';P=4;NQ=25;newBoard();
