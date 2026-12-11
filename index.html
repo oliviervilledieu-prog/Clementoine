@@ -4,8 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clementoine</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>hello</h1>
+  <header>
+    <h1>Clementoine</h1>
+    <p>Choisis un jeu !</p>
+  </header>
+  <main>
+    <ul id="jeux" class="grille"></ul>
+    <p id="vide" hidden>Aucun jeu pour l'instant.</p>
+  </main>
+  <script>
+    // Liste des jeux : jeux/jeux.json. Chaque jeu vit dans jeux/<dossier>/
+    // avec un index.html et une miniature.svg (ou .png, voir "miniature").
+    fetch('jeux/jeux.json')
+      .then(r => r.json())
+      .then(jeux => {
+        const liste = document.getElementById('jeux');
+        if (!jeux.length) document.getElementById('vide').hidden = false;
+        for (const jeu of jeux) {
+          const base = `jeux/${jeu.dossier}/`;
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <a class="carte" href="${base}">
+              <img src="${base}${jeu.miniature || 'miniature.svg'}" alt="">
+              <span></span>
+            </a>`;
+          li.querySelector('span').textContent = jeu.titre;
+          liste.appendChild(li);
+        }
+      });
+  </script>
 </body>
 </html>
