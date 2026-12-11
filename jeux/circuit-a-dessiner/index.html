@@ -26,7 +26,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <canvas id="c"></canvas>
 
 <style>
-#tools{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 16px);overflow-y:auto}
+#tools{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 66px);overflow-y:auto}
 .tb{width:58px;height:46px;border-radius:14px;border:0;background:var(--ui);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:500;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb.on{background:var(--acc);color:#1b1b1b}
@@ -40,7 +40,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #hint strong{display:block;font-size:20px;margin-bottom:4px}
 </style>
 <div id="tools">
-  <a class="tb" href="../../" aria-label="Tous les jeux" style="text-decoration:none"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Jeux</a>
   <button class="tb on" data-tool="draw" aria-label="Crayon"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Crayon</button>
   <button class="tb" data-tool="pan" aria-label="Déplacer"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>Déplacer</button>
   <button class="tb" data-tool="erase" aria-label="Gomme"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M5 15l9-9 5 5-8 8H8z"/></svg>Gomme</button>
@@ -64,7 +63,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .st{background:var(--ui);border-radius:12px;padding:5px 12px;text-align:center;min-width:64px}
 .st b{display:block;font-size:20px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st span{font-size:11px;opacity:.75}
-#playui{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}
+#playui{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}
 .pedal{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:0;font-size:16px;font-weight:800;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25),0 10px 20px rgba(0,0,0,.2)}
 .pedal.down{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
 #brake{left:calc(16px + env(safe-area-inset-left));background:rgba(60,68,88,.85)}
@@ -576,5 +575,6 @@ if(tracks.length){const t=tracks[0];cam.x=t.x[0]+W*.3/cam.z;cam.y=t.y[0]}else{ca
 requestAnimationFrame(frame);
 }
 </script>
+<script src="/jeux/retour.js"></script>
 </body>
 </html>

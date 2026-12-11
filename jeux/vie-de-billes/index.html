@@ -34,7 +34,7 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.go{background:var(--acc);color:#141000;border:0}
 #setup button.go{width:100%;margin-top:18px;font-size:18px}
-#bar{position:fixed;left:8px;right:8px;top:8px;display:none;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 10px 8px 16px;border-radius:14px}
+#bar{position:fixed;left:60px;right:8px;top:8px;display:none;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 10px 8px 16px;border-radius:14px}
 #msg{flex:1 1 260px;font-weight:600;display:flex;align-items:center;gap:10px;line-height:1.25}
 #msg small{display:block;color:var(--mute);font-weight:400;font-size:14px}
 #msg .ok{color:#3ee08f}.tool[aria-pressed=true]{background:#fff;color:#07090f}#msg .ko{color:#ff8a8a;font-weight:600}
@@ -57,7 +57,7 @@ button.go{background:var(--acc);color:#141000;border:0}
 #win .big{font-size:clamp(30px,7vw,44px);font-weight:700;line-height:1.05;margin:4px 0 16px}
 #win .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 @media(max-width:600px){#msg{flex-basis:100%}#bar{padding:8px 10px}}
-#bar.compact{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 16px);padding:3px 4px 3px 12px;gap:6px;flex-wrap:nowrap;border-radius:12px}
+#bar.compact{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 120px);padding:3px 4px 3px 12px;gap:6px;flex-wrap:nowrap;border-radius:12px}
 #bar.compact #msg{flex:0 1 auto;flex-wrap:wrap;gap:4px 10px}
 #bar.compact button{min-height:36px;padding:0 10px}
 .chip{font-size:15px}
@@ -67,7 +67,6 @@ button.go{background:var(--acc);color:#141000;border:0}
 <canvas id="cv"></canvas>
 
 <section id="setup" class="card" aria-label="Nouvelle partie">
- <a href="../../" style="display:inline-block;color:var(--mute);margin-bottom:8px">← Tous les jeux</a>
  <h1>Vie de billes</h1>
  <p class="lead">Un casse-briques pour 2 à 8 joueurs sur le même écran.</p>
  <ol>
@@ -451,5 +450,6 @@ try{const v=JSON.parse(localStorage.getItem('billes-game'));if(v){$('np').value=
 demo();requestAnimationFrame(loop);initStore();
 }
 </script>
+<script src="/jeux/retour.js"></script>
 </body>
 </html>
